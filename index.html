@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حقيبة القدرات (النموذج 8) - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #2e7d32; --secondary: #455a64; --accent: #ff9800; 
+            --bg: #f1f8e9; --white: #ffffff; --correct: #2e7d32; --wrong: #c62828;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; line-height: 1.7; color: #333; }
+        .quiz-card { background: var(--white); width: 100%; max-width: 950px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-top: 15px solid var(--primary); padding: 30px; position: relative; }
+        .header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 25px; padding-bottom: 15px; }
+        
+        .info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; position: sticky; top: 10px; z-index: 1000; }
+        .student-badge { background: #e8f5e9; color: var(--primary); padding: 10px 20px; border-radius: 50px; font-weight: bold; border: 2px solid var(--primary); font-size: 1rem; }
+        
+        .timer-container { background: var(--secondary); color: white; padding: 10px 25px; border-radius: 50px; font-weight: bold; font-size: 1.1rem; }
+        .timer-pulse { background: var(--wrong) !important; animation: pulse-animation 0.6s infinite alternate; }
+        @keyframes pulse-animation { from { transform: scale(1); } to { transform: scale(1.05); } }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .option { padding: 18px; border: 2px solid #f0f0f0; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: bold; background: #fafafa; font-size: 1.1rem; text-align: center; }
+        .option:hover { border-color: var(--primary); background: #f1f8e9; }
+        .correct-opt { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong-opt { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        
+        .feedback-box { margin-top: 20px; padding: 25px; border-radius: 15px; background: #fffde7; border-right: 10px solid var(--accent); display: none; font-size: 1.1rem; }
+        .btn { background: var(--secondary); color: white; padding: 16px 45px; border: none; border-radius: 12px; cursor: pointer; font-size: 1.2rem; font-weight: bold; }
+
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 25px; }
+        .result-table th { background: var(--primary); color: white; padding: 12px; }
+        .result-table td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        
+        .hidden { display: none; }
+        .locked { text-align: center; color: red; padding: 50px; border: 5px solid red; border-radius: 20px; background: white; }
+        
+        .text-section { background: #f9fbe7; border: 1px solid #dce775; padding: 20px; border-radius: 15px; margin-bottom: 20px; border-right: 6px solid var(--primary); }
+        .question-section { font-size: 1.3rem; font-weight: 800; color: #2e7d32; margin-bottom: 15px; }
+    </style>
+</head>
+<body id="main-body">
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="author-name">✨ أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</h3>
+        <h2 id="quiz-title">النموذج الماسي (8) - الاستيعاب النوعي الشامل</h2>
+    </div>
+
+    <div id="start-page" style="text-align: center;">
+        <p style="font-size: 1.2rem; margin-bottom: 20px;">⏱️ 60 ثانية لكل سؤال | 💡 تحدي الذكاء المنطقي والتسريبات الحديثة</p>
+        <input type="text" id="studentNameInput" placeholder="أدخل اسمك الثلاثي لبدء التحدي..." style="width: 75%; padding: 15px; border-radius: 10px; border: 2px solid #ccc; text-align: center; font-size: 1.1rem; margin-bottom: 20px;">
+        <br><button class="btn" onclick="startQuizAction()">ابدأ التحدي 🚀</button>
+    </div>
+
+    <div id="quiz-page" class="hidden">
+        <div class="info-bar">
+            <div id="current-student-display" class="student-badge"></div>
+            <div id="timer-box" class="timer-container">⏳ المتبقي: <span id="timer-val">60</span> ثانية</div>
+        </div>
+        <div id="progress-text" style="font-weight: bold; color: var(--primary); margin-bottom: 10px;"></div>
+        <div id="question-display"></div>
+        <div id="options-container" class="options-grid"></div>
+        <div id="feedback-display" class="feedback-box"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button id="next-btn" class="btn hidden" onclick="loadNextQuestion()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <div style="text-align: center; padding: 30px; background: #f1f8e9; border-radius: 20px; border: 3px solid var(--primary); margin-bottom: 30px;">
+            <h1 id="score-display" style="color: var(--primary); margin:0; font-size: 3rem;"></h1>
+            <h2 id="final-student-name" style="color: var(--secondary); margin-top: 15px;"></h2>
+        </div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>السؤال</th>
+                    <th>إجابتك</th>
+                    <th>الصحيحة</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 40px;">
+            <p style="font-weight: bold; color: var(--primary);">✨ أ / عبد العزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</p>
+            <button class="btn" onclick="location.reload()">إعادة الاختبار 🔀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function protect() {
+        const teacher = "عبدالعزيز الفيفي";
+        setInterval(() => {
+            const auth = document.getElementById('author-name');
+            if (!auth || !auth.innerText.includes(teacher)) {
+                document.getElementById('main-body').innerHTML = '<div class="locked"><h1>⚠️ خرق حماية الملكية</h1><p>هذا العمل ملك للأستاذ عبدالعزيز الفيفي.</p></div>';
+            }
+        }, 3000);
+    })();
+
+    const masterPool = [
+        {
+            text: "تعتبر (السحب الطبقية) سحباً منخفضة الارتفاع تغطي السماء كغطاء رمادي موحد، وغالباً ما تؤدي إلى هطول رذاذ مستمر أو ثلوج خفيفة، وتختلف عن السحب الركامية التي تمتاز بنمو رأسي وضخامة.",
+            question: "يستنتج من النص أن السحب الطبقية تمتاز بـ:",
+            options: ["الارتفاع المنخفض", "النمو الرأسي الضخم", "تشتت الغطاء الجوي", "ارتباطها بالعواصف الرعدية"],
+            answer: "الارتفاع المنخفض",
+            explanation: "النص وصفها صراحة بأنها (سحب منخفضة الارتفاع)."
+        },
+        {
+            text: "بدأ العصر الذهبي للمكتبات الإسلامية في عهد هارون الرشيد بإنشاء (بيت الحكمة)، وبلغ ذروته في عهد المأمون الذي جعل الكتاب أثمن هدية يتبادلها الملوك.",
+            question: "في أي قرن هجري تقريباً بدأت نهضة بيت الحكمة؟ (علماً أن المأمون توفي عام 218هـ)",
+            options: ["القرن الثالث الهجري", "القرن الأول الهجري", "القرن الخامس الهجري", "القرن الثامن الهجري"],
+            answer: "القرن الثالث الهجري",
+            explanation: "بما أن المأمون توفي عام 218هـ، فإن النهضة بلغت ذروتها في بدايات القرن الثالث الهجري (201-300)."
+        },
+        {
+            text: "إذا كان لدى محمد 5 صناديق تفاح، في كل صندوق 20 تفاحة. إذا استبعد 10 تفاحات فاسدة من كل صندوق.",
+            question: "كم عدد التفاح السليم المتبقي لديه؟",
+            options: ["50 تفاحة", "100 تفاحة", "70 تفاحة", "90 تفاحة"],
+            answer: "50 تفاحة",
+            explanation: "كل صندوق به 20، استبعد 10 فاسدة، يتبقى 10 سليمة لكل صندوق. 10 سليمة × 5 صناديق = 50 تفاحة."
+        },
+        {
+            text: "تعد (التربة الرملية) سريعة التصريف للماء لأن مسامها واسعة، لكنها تفتقر للمواد العضوية التي تحتاجها النباتات، مما يتطلب تزويدها بالأسمدة بشكل مستمر.",
+            question: "العلاقة بين اتساع المسام وتصريف الماء في التربة الرملية هي علاقة:",
+            options: ["طردية", "عكسية", "تضاد", "تكاملية"],
+            answer: "طردية",
+            explanation: "كلما اتسعت المسام (عامل أول)، زادت سرعة التصريف (عامل ثاني)، وهذه علاقة طردية."
+        },
+        {
+            text: "بنيت مدينة (سامراء) في العراق في عهد الخليفة المعتصم عام 221هـ لتكون مقراً لجيشه، واستغرق بناؤها سنوات قليلة قبل أن ينتقل إليها رسمياً.",
+            question: "عقد بناء مدينة سامراء يقع في:",
+            options: ["العقد الثالث من القرن الثالث", "العقد الثاني من القرن الثاني", "العقد الأول من القرن الثالث", "العقد الخامس من القرن الثالث"],
+            answer: "العقد الثالث من القرن الثالث",
+            explanation: "سنة 221هـ: القرن (2+1=3)، والعقد (2+1=3). إذن العقد الثالث من القرن الثالث."
+        },
+        {
+            text: "تعتبر (المقاصة المالية) نظاماً لتبادل الشيكات بين البنوك، حيث يتم تصفية الحسابات المتقابلة ودفع الفرق فقط، مما يقلل من المخاطر ويسرع حركة الأموال.",
+            question: "فائدة نظام المقاصة كما ورد في النص:",
+            options: ["تصفية الحسابات وتقليل المخاطر", "زيادة تكلفة التحويل", "منع تداول الشيكات", "إلغاء دور البنوك"],
+            answer: "تصفية الحسابات وتقليل المخاطر",
+            explanation: "النص أشار صراحة إلى (تصفية الحسابات) و (تقليل المخاطر)."
+        },
+        {
+            text: "في سباق الدراجات، كان ياسر خلف سعيد، وسعيد خلف علي، بينما كان ماجد هو الفائز بالمركز الأول.",
+            question: "من الذي حقق المركز الرابع (الأخير)؟",
+            options: ["ياسر", "سعيد", "علي", "ماجد"],
+            answer: "ياسر",
+            explanation: "الترتيب: ماجد (1)، ثم علي، ثم سعيد (خلف علي)، ثم ياسر (خلف سعيد). إذن ياسر هو الرابع."
+        },
+        {
+            text: "تعد (الزمرد) من الأحجار الكريمة النادرة، ويمتاز بلونه الأخضر الشفاف الناتج عن وجود كميات ضئيلة من الكروم أو الفاناديوم في تكوينه البلوري.",
+            question: "اللون الأخضر في الزمرد ناتج عن مادة:",
+            options: ["الكروم", "الذهب", "النحاس", "الفضة"],
+            answer: "الكروم",
+            explanation: "النص ذكر أن اللون ناتج عن (الكروم أو الفاناديوم)."
+        },
+        {
+            text: "تقع مأذنة (المنارة) في مدينة القيروان بتونس، وهي من أقدم المآذن في العالم الإسلامي، بناها بشر بن صفوان في عهد الدولة الأموية.",
+            question: "عمر المنارة حتى الآن (عام 1446هـ) إذا بنيت عام 105هـ تقريباً هو:",
+            options: ["1341 عاماً", "1200 عام", "1100 عام", "1446 عاماً"],
+            answer: "1341 عاماً",
+            explanation: "1446 - 105 = 1341 عاماً."
+        },
+        {
+            text: "يستخدم (الرادار) موجات الراديو للكشف عن الأجسام البعيدة وتحديد سرعتها وموقعها، وتعتمد دقته على تردد الموجة وقدرة الجهاز على استقبال الارتداد.",
+            question: "يعمل الرادار في الكشف عن الأجسام باستخدام:",
+            options: ["موجات الراديو", "الأشعة السينية", "الموجات الصوتية", "ضوء الليزر"],
+            answer: "موجات الراديو",
+            explanation: "النص ذكر صراحة (موجات الراديو)."
+        },
+        {
+            text: "في عائلة مكونة من أب وأم و3 بنات، لكل بنت أخ واحد فقط.",
+            question: "كم إجمالي عدد أفراد هذه العائلة؟",
+            options: ["6 أفراد", "8 أفراد", "5 أفراد", "7 أفراد"],
+            answer: "6 أفراد",
+            explanation: "أب + أم + 3 بنات + (أخ واحد للجميع). 1+1+3+1 = 6 أفراد."
+        },
+        {
+            text: "تعتبر (البصمة الوراثية) في الطب الشرعي أقوى دليل بيولوجي، حيث لا تتطابق تماماً إلا في حالة التوائم المتماثلة فقط.",
+            question: "الحالة الوحيدة لتطابق البصمة الوراثية هي:",
+            options: ["التوائم المتماثلة", "الإخوة من نفس الأب", "الأب والابن", "التوائم غير المتماثلة"],
+            answer: "التوائم المتماثلة",
+            explanation: "النص حصر التطابق في (التوائم المتماثلة فقط)."
+        },
+        {
+            text: "أحمد يقرأ كتاباً مكوناً من 120 صفحة. إذا قرأ في اليوم الأول 20 صفحة، وفي اليوم الثاني ضعف ما قرأه في اليوم الأول.",
+            question: "كم صفحة تبقت له لينهي الكتاب؟",
+            options: ["60 صفحة", "40 صفحة", "80 صفحة", "20 صفحة"],
+            answer: "60 صفحة",
+            explanation: "اليوم الأول=20. اليوم الثاني=40 (ضعف الأول). المجموع=60. المتبقي=120 - 60 = 60 صفحة."
+        },
+        {
+            text: "تعتمد (الألياف البصرية) على نقل البيانات في شكل نبضات ضوئية عبر خيوط من الزجاج، وهي تتفوق على الكابلات النحاسية في السرعة وعدم التأثر بالتداخلات الكهرومغناطيسية.",
+            question: "ميزة الألياف البصرية عن النحاسية حسب النص هي:",
+            options: ["السرعة وعدم التداخل", "رخص الثمن", "سهولة التركيب", "استخدام الكهرباء"],
+            answer: "السرعة وعدم التداخل",
+            explanation: "النص ذكر تفوقها في (السرعة) و (عدم التأثر بالتداخلات)."
+        },
+        {
+            text: "بدأ تدوين (السنة النبوية) بشكل منهجي في عهد عمر بن عبدالعزيز في أواخر القرن الأول الهجري، حيث أمر الزهري بجمع الحديث خشية ضياعه.",
+            question: "السبب الرئيسي لبدء تدوين السنة كان:",
+            options: ["خشية ضياع العلم", "كثرة الورق", "أمر الملوك فقط", "ترجمة اللغات"],
+            answer: "خشية ضياع العلم",
+            explanation: "النص ذكر (خشية ضياعه) أي ضياع العلم والحديث."
+        },
+        {
+            text: "تقع مدينة (تبوك) في الشمال الغربي للمملكة، وهي تمتاز بزراعة الورد وتصديره عالمياً، وتعتبر بوابة المملكة للقادمين من الشمال.",
+            question: "موقع تبوك بالنسبة للمملكة هو:",
+            options: ["الشمال الغربي", "الجنوب الشرقي", "الوسط", "الشمال الشرقي"],
+            answer: "الشمال الغربي",
+            explanation: "النص حدد موقعها في (الشمال الغربي)."
+        },
+        {
+            text: "إذا كان سعر 3 أقلام 15 ريالاً، وسعر 5 مساطر 10 ريالات.",
+            question: "كم إجمالي سعر قلمين ومسطرة واحدة؟",
+            options: ["12 ريالاً", "15 ريالاً", "10 ريالات", "17 ريالاً"],
+            answer: "12 ريالاً",
+            explanation: "القلم = 15 ÷ 3 = 5 ريالات. المسطرة = 10 ÷ 5 = ريالات. قلمين (10) + مسطرة (2) = 12 ريالاً."
+        },
+        {
+            text: "تعتبر (سدني) أكبر مدن أستراليا، وقد بنيت حول ميناء طبيعي ضخم، وتعتبر دار الأوبرا فيها من المعالم الهندسية الأكثر شهرة في العالم.",
+            question: "أنسب عنوان للنص هو:",
+            options: ["مدينة سدني ومعالمها", "تاريخ أستراليا القديم", "بناء الموانئ البحرية", "دار الأوبرا العالمية"],
+            answer: "مدينة سدني ومعالمها",
+            explanation: "النص يتحدث عن مدينة سدني وموقعها ومعلمها الشهير."
+        },
+        {
+            text: "تم اكتشاف (النفط) في المملكة بكميات تجارية في بئر الدمام رقم 7 عام 1357هـ، مما غير وجه الاقتصاد السعودي بالكامل.",
+            question: "في أي عقد من القرن الرابع عشر تم اكتشاف النفط؟",
+            options: ["العقد السادس", "العقد الخامس", "العقد السابع", "العقد الرابع"],
+            answer: "العقد السادس",
+            explanation: "سنة 1357هـ: القرن (13+1=14)، العقد (5+1=6). إذن العقد السادس."
+        },
+        {
+            text: "أحمد يمتلك 12 تفاحة، أكل ربعها وأعطى أخاه 3 تفاحات.",
+            question: "كم تفاحة بقيت معه؟",
+            options: ["6 تفاحات", "9 تفاحات", "3 تفاحات", "8 تفاحات"],
+            answer: "6 تفاحات",
+            explanation: "ربع الـ 12 هو 3. (12 - 3 - 3) = 6 تفاحات."
+        }
+    ];
+
+    let currentIdx = 0, score = 0, timer, timeLeft = 60, logs = [], activeQs = [], sName = "";
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startQuizAction() {
+        sName = document.getElementById('studentNameInput').value;
+        if (!sName.trim()) return alert("يرجى كتابة الاسم الثلاثي");
+        activeQs = shuffle([...masterPool]).slice(0, 20); 
+        document.getElementById('current-student-display').innerText = "المتحدي: " + sName;
+        document.getElementById('start-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timer); timeLeft = 60;
+        const tBox = document.getElementById('timer-box');
+        const tVal = document.getElementById('timer-val');
+        tBox.classList.remove('timer-pulse'); tVal.innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--; tVal.innerText = timeLeft;
+            if (timeLeft <= 10) tBox.classList.add('timer-pulse');
+            if (timeLeft <= 0) { clearInterval(timer); handleAns(null, null); }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        if (currentIdx >= activeQs.length) return endQuiz();
+        const q = activeQs[currentIdx];
+        document.getElementById('progress-text').innerText = `سؤال ${currentIdx + 1} من ${activeQs.length}`;
+        
+        document.getElementById('question-display').innerHTML = `
+            <div class="text-section"><b>📖 النص:</b><br>${q.text}</div>
+            <div class="question-section">❓ ${q.question}</div>
+        `;
+        
+        document.getElementById('feedback-display').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        const box = document.getElementById('options-container'); box.innerHTML = '';
+        shuffle([...q.options]).forEach(opt => {
+            const div = document.createElement('div'); div.className = 'option'; div.innerText = opt;
+            div.onclick = () => handleAns(opt, div); box.appendChild(div);
+        });
+        startTimer();
+    }
+
+    function handleAns(sel, el) {
+        clearInterval(timer);
+        const q = activeQs[currentIdx];
+        const opts = document.querySelectorAll('.option');
+        opts.forEach(o => o.onclick = null);
+        let isCorrect = (sel === q.answer);
+        
+        if (isCorrect) { if(el) el.classList.add('correct-opt'); score++; }
+        else { if(el) el.classList.add('wrong-opt'); opts.forEach(o => { if(o.innerText === q.answer) o.classList.add('correct-opt'); }); }
+        
+        const fb = document.getElementById('feedback-display');
+        fb.style.display = 'block';
+        fb.innerHTML = `
+            <div style="color: ${isCorrect ? 'green' : 'red'}; font-weight: bold; margin-bottom: 5px;">
+                ${isCorrect ? '✅ رائع! إجابة صحيحة' : '❌ محاولة جيدة، ركز في التحليل:'}
+            </div>
+            <div style="background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 0.95rem;">
+                <b>💡 منطق الحل:</b> ${q.explanation}
+            </div>
+            <div style="margin-top:10px; font-size: 0.8rem; color: #2e7d32; text-align: left;">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</div>
+        `;
+        
+        document.getElementById('next-btn').classList.remove('hidden');
+        logs.push({ q: q.question, user: sel || "انتهى الوقت ⏰", correct: q.answer });
+    }
+
+    function loadNextQuestion() { currentIdx++; loadQuestion(); }
+
+    function endQuiz() {
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `النتيجة: ${score} / ${activeQs.length}`;
+        document.getElementById('final-student-name').innerText = `المتحدي: ${sName}`;
+        const tbody = document.getElementById('summary-body');
+        logs.forEach(l => {
+            tbody.innerHTML += `<tr><td>${l.q}</td><td style="color:${l.user === l.correct ? 'green':'red'}">${l.user}</td><td style="color:green; font-weight:bold">${l.correct}</td></tr>`;
+        });
+    }
+</script>
+</body>
+</html>
